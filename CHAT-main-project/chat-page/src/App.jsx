@@ -94,7 +94,6 @@ function LoadingScreen({ label = 'Connecting to Help Center…' }) {
 }
 
 function AppInner() {
-  useEffect(() => startChatAlertDelivery(), []);
   const { uid, session, step, error, busy, chooseProblem, chooseLanguage, restart, retry } =
     useGuestSession();
 
