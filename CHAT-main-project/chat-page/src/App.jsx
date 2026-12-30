@@ -1,9 +1,6 @@
 import { useEffect } from 'react';
 import { RefreshDouble, WarningTriangle } from 'iconoir-react';
 import ChatScreen from './components/ChatScreen.jsx';
-import ProblemGate from './components/ProblemGate.jsx';
-import LanguageGate from './components/LanguageGate.jsx';
-import ProfileSetup from './components/ProfileSetup.jsx';
 import { ToastProvider, useToast } from './components/Toast.jsx';
 import { useGuestSession } from './hooks/useGuestSession.js';
 import { useChatSession } from './hooks/useChatSession.js';
@@ -15,12 +12,11 @@ const PEER = {
   shortName: SUPPORT.shortName,
   initials: SUPPORT.initials,
   tone: SUPPORT.tone,
-  online: SUPPORT.online,
+  online: true,
   subtitle: SUPPORT.role,
   avatar: SUPPORT.avatar,
 };
 
-/** header me ye chhota UID badge dikhta hai */
 function uidPeer(base, uid) {
   return uid ? { ...base, badge: `ID ${uid}` } : base;
 }
@@ -30,9 +26,8 @@ function ChatApp({ session, uid, onNewChat }) {
   const { chat, messages, status, send, edit, remove, markRead } = useChatSession(session.chatId);
   const blocked = Boolean(chat?.blocked);
 
-  // support ke messages user ne padh liye → read receipts
   useEffect(() => {
-    if (messages.some((m) => m.from === 'support' && m.status !== 'read')) {
+    if (messages.some((message) => message.from === 'support' && message.status !== 'read')) {
       markRead('user');
     }
   }, [messages, markRead]);
@@ -84,30 +79,24 @@ function ChatApp({ session, uid, onNewChat }) {
   );
 }
 
-/** Chat khulne tak ka halka loading screen (koi form nahi). */
-function LoadingScreen({ label = 'Connecting to Help Center…' }) {
+function LoadingScreen() {
   return (
     <div className="boot-screen">
       <span className="boot-spinner" />
-      <span className="boot-text">{label}</span>
+      <span className="boot-text">Connecting to Help Center…</span>
     </div>
   );
 }
 
 function AppInner() {
-  const { uid, session, step, error, busy, chooseProblem, chooseLanguage, saveProfile, restart, retry } =
-    useGuestSession();
-
-  if (step === 'profile') {
-    return <ProfileSetup onSave={saveProfile} serverError={error?.message || ''} />;
-  }
+  const { uid, session, step, error, restart, retry } = useGuestSession();
 
   if (step === 'error') {
     return (
       <div className="boot-screen">
-        <WarningTriangle width={26} height={26} strokeWidth={1.9} color="#FF9500" />
+        <WarningTriangle width={26} height={26} strokeWidth={1.5} color="#FF9500" />
         <span className="boot-text">Could not connect the chat</span>
-        <span className="boot-sub">{error?.message || 'Could not reach the server'}</span>
+        <span className="boot-sub">{error?.message || 'Could not reach Firebase'}</span>
         <button type="button" className="boot-retry" onClick={retry}>
           Try again
         </button>
@@ -115,33 +104,6 @@ function AppInner() {
     );
   }
 
-  // 1) sabse pehle: UID + problem popup
-  if (step === 'problem') {
-    return (
-      <ProblemGate
-        uid={uid}
-        busy={busy}
-        error={error ? error.message : ''}
-        onPick={chooseProblem}
-      />
-    );
-  }
-
-  // 2) chat chal rahi hai, bas language baaki hai (popup chat ke upar)
-  if (step === 'language' && session) {
-    return (
-      <>
-        <ChatApp session={session} uid={uid} onNewChat={restart} />
-        <LanguageGate
-          busy={busy}
-          error={error ? error.message : ''}
-          onPick={chooseLanguage}
-        />
-      </>
-    );
-  }
-
-  // 3) poora chat
   if (step === 'chat' && session) {
     return <ChatApp session={session} uid={uid} onNewChat={restart} />;
   }

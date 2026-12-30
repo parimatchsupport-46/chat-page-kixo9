@@ -53,13 +53,19 @@ export default function AdminChatPage({ chatId, admin, onLogout }) {
   };
 
   const profile = chat?.profile;
+  const userUid = chat?.userUid || '';
+  const displayName = profile?.name || (userUid ? `User ${userUid}` : 'User');
   const peer = {
-    name: profile?.name || 'Loading…',
-    shortName: profile ? firstNameOf(profile.name) : 'User',
-    initials: initialsOf(profile?.name || ''),
-    tone: toneOf(profile?.mobile),
+    name: chat ? displayName : 'Loading…',
+    shortName: profile ? firstNameOf(profile.name) : userUid ? `ID ${userUid}` : 'User',
+    initials: initialsOf(profile?.name || 'Guest'),
+    tone: toneOf(profile?.mobile || userUid || chatId),
     online: false,
-    subtitle: profile ? `${projectLabel(profile.project)} · ${contactLine(profile)}` : 'Connecting…',
+    subtitle: chat
+      ? profile
+        ? `${projectLabel(profile.project)} · ${contactLine(profile)}`
+        : `User ID: ${userUid || chat.ownerUid || ''}`
+      : 'Connecting…',
     highlightSubtitle: false,
   };
 
@@ -89,8 +95,12 @@ export default function AdminChatPage({ chatId, admin, onLogout }) {
       closed={blocked}
       closedText="This user is blocked — unblock karke reply bhejo." 
       infoSheet={{
-        title: profile?.name || 'User',
-        subtitle: profile ? `${projectLabel(profile.project)} · ${contactLine(profile)}` : 'Details load ho rahi hain…',
+        title: chat ? displayName : 'User',
+        subtitle: chat
+          ? profile
+            ? `${projectLabel(profile.project)} · ${contactLine(profile)}`
+            : `User ID: ${userUid || chat.ownerUid || ''}`
+          : 'Details load ho rahi hain…',
         actions: [
           ...(profile && isRealMobile(profile.mobile)
             ? [
@@ -114,11 +124,15 @@ export default function AdminChatPage({ chatId, admin, onLogout }) {
             : []),
           {
             key: 'profile',
-            label: 'View user profile',
+            label: 'View user details',
             icon: <User width={20} height={20} strokeWidth={1.9} color="#8E8E93" />,
             onClick: () =>
               notify(
-                profile ? `${profile.name} · ${contactLine(profile)}` : 'Profile load ho rahi hai',
+                profile
+                  ? `${profile.name} · ${contactLine(profile)}`
+                  : userUid
+                    ? `User ID: ${userUid}`
+                    : 'User details unavailable',
               ),
           },
           {
@@ -165,7 +179,7 @@ export default function AdminChatPage({ chatId, admin, onLogout }) {
       <ConfirmDialog
         open={confirm === 'delete'}
         title="Delete this user?"
-        message={`${profile?.name || 'This user'} aur uski saari messages hamesha ke liye delete ho jayengi. Ye undo nahi hoga.`}
+        message={`${profile?.name || userUid || 'This user'} aur uski saari messages hamesha ke liye delete ho jayengi. Ye undo nahi hoga.`}
         confirmLabel={working ? 'Deleting…' : 'Delete'}
         onClose={() => setConfirm(null)}
         onConfirm={doDelete}

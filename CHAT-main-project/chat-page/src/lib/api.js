@@ -1,6 +1,6 @@
 /**
  * Firebase-only data layer.
- * Local dev-server fallback aur VPS integrations remove kar diye gaye hain.
+ * Sirf Firebase/Firestore connection use hota hai.
  */
 import { firebaseConfig, FIREBASE_ATTACHMENT_LIMIT } from './config.js';
 import { api as firebaseApi } from './firebaseApi.js';

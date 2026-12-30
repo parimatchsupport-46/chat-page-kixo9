@@ -22,6 +22,11 @@ id='v2_11111111-1111-4111-8111-111111111111'
 profile={'name':'Visitor','mobile':'9876543210','email':'a@example.test','project':'starkbet'}
 check('owner create',patch(a,'chats/'+id+'',{'ownerUid':a,'profile':profile,'createdAt':100,'updatedAt':100,'lastMessage':None,'unread':0}),True)
 check('owner read',get(a,'chats/'+id+''),True)
+guest_id='v2_22222222-2222-4222-8222-222222222222'
+check('direct guest create',patch(a,'chats/'+guest_id,{'ownerUid':a,'userUid':'1D54TD','createdAt':100,'updatedAt':100,'lastMessage':None,'unread':0}),True)
+check('direct guest read',get(a,'chats/'+guest_id),True)
+check('other direct guest read denied',get(b,'chats/'+guest_id),False)
+check('direct guest without uid denied',patch(b,'chats/v2_33333333-3333-4333-8333-333333333333',{'ownerUid':b,'createdAt':100,'updatedAt':100,'lastMessage':None,'unread':0}),False)
 check('other user read denied',get(b,'chats/'+id+''),False)
 check('anonymous collection list denied',get(a,'chats'),False)
 check('admin collection list allowed',get(admin,'chats'),True)

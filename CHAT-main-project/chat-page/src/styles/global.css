@@ -2076,18 +2076,6 @@ textarea:focus-visible {
   color: var(--gray-3);
 }
 
-.field-box select {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  font-size: 15.5px;
-  color: var(--ink);
-  outline: none;
-  cursor: pointer;
-}
-
 .field-prefix {
   flex: none;
   font-size: 15.5px;

@@ -29,15 +29,6 @@ import { dataUrlBytes } from './image.js';
 const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
-/**
- * Firestore rules `request.auth != null` maangte hain — isliye har call se pehle
- * anonymous session ensure karte hain (ensureAuth ek hi baar chalta hai).
- */
-const ready = async () => {
-  const { ensureAuth } = await import('./firebaseAuth.js');
-  await ensureAuth();
-};
-
 const chatsCol = () => collection(db, 'chats');
 const chatRef = (chatId) => doc(db, 'chats', chatId);
 const messagesCol = (chatId) => collection(db, 'chats', chatId, 'messages');
@@ -191,18 +182,6 @@ export const api = {
     );
   },
 
-  /** Ek baar ke liye poori chat list (Telegram notifications ke liye). */
-  async getChats() {
-    const snap = await getDocs(query(chatsCol(), orderBy('updatedAt', 'desc')));
-    return snap.docs.map(withId);
-  },
-
-  /** Ek baar ke liye saare messages (Telegram notifications ke liye). */
-  async getMessages(chatId) {
-    const snap = await getDocs(query(messagesCol(chatId), orderBy('createdAt', 'asc')));
-    return snap.docs.map(withId).filter((m) => m.part !== true);
-  },
-
   subscribeMessages(chatId, onData, onError) {
     const q = query(messagesCol(chatId), orderBy('createdAt', 'asc'));
     return onSnapshot(
@@ -276,7 +255,7 @@ export const api = {
         from: message.from,
         text: previewOf(message),
         kind: message.attachments.length ? 'file' : 'text',
-        // attachments bhi rakho — admin app inhe Telegram par bhejti hai
+        // attachments bhi rakho — admin chat me dikhne ke liye
         attachments: (message.attachments || []).map((a) => ({
           id: a.id,
           name: a.name,
@@ -362,21 +341,6 @@ export const api = {
     snap.docs.forEach((d) => batch.delete(d.ref));
     batch.delete(chatRef(chatId));
     await batch.commit();
-  },
-
-  /* ------------------------- settings (Telegram) ------------------------- */
-
-  /** App settings — Firestore me `settings/app` doc. */
-  async getSettings() {
-    await ready();
-    const snap = await getDoc(doc(db, 'settings', 'app'));
-    return snap.exists() ? snap.data() : {};
-  },
-
-  async saveSettings(patch) {
-    await ready();
-    await setDoc(doc(db, 'settings', 'app'), patch, { merge: true });
-    return patch;
   },
 
   /** start-up check: Firestore reachable hai aur rules allow karte hain? */

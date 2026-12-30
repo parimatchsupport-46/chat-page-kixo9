@@ -7,12 +7,20 @@ service cloud.firestore {
       return signedIn() && chatId.matches('^v2_[0-9a-f-]{36}$') && exists(/databases/$(database)/documents/chats/$(chatId)) &&
         get(/databases/$(database)/documents/chats/$(chatId)).data.get('ownerUid','') == request.auth.uid;
     }
+    function validGuestChat() {
+      return !('profile' in request.resource.data)
+        && request.resource.data.get('userUid', '').matches('^[A-Z0-9]{5,8}$');
+    }
+    function validLegacyChat() {
+      return 'profile' in request.resource.data
+        && request.resource.data.profile.project in ['crorebet','parimatch','starkbet'];
+    }
     match /chats/{chatId} {
       allow get: if isAdmin() || (signedIn() && chatId.matches('^v2_[0-9a-f-]{36}$') && resource.data.get('ownerUid','') == request.auth.uid);
       allow list: if isAdmin();
       allow create: if isAdmin() || (signedIn() && chatId.matches('^v2_[0-9a-f-]{36}$')
         && request.resource.data.get('ownerUid','') == request.auth.uid
-        && request.resource.data.profile.project in ['crorebet','parimatch','starkbet']
+        && (validGuestChat() || validLegacyChat())
         && !('blocked' in request.resource.data));
       allow update: if isAdmin() || (ownsChat(chatId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessage','updatedAt','unread'])

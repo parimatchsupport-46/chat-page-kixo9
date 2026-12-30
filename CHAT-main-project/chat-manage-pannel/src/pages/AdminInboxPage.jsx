@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Cloud, LogOut, MoreHoriz, Prohibition, Refresh, Search, Settings, Trash, Xmark } from 'iconoir-react';
+import { Cloud, LogOut, MoreHoriz, Prohibition, Refresh, Search, Trash, Xmark } from 'iconoir-react';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import ActionSheet from '../components/ActionSheet.jsx';
 import { useToast } from '../components/Toast.jsx';
@@ -41,6 +41,7 @@ export default function AdminInboxPage({ admin, onLogout }) {
       const p = chat.profile || {};
       const matchesQuery =
         !q ||
+        String(chat.userUid || '').toLowerCase().includes(q) ||
         String(p.name || '').toLowerCase().includes(q) ||
         String(p.mobile || '').includes(q) ||
         String(p.email || '').toLowerCase().includes(q) ||
@@ -121,7 +122,7 @@ export default function AdminInboxPage({ admin, onLogout }) {
             <input
               type="search"
               value={query}
-              placeholder="Search name, mobile, email"
+              placeholder="Search name, mobile, email or UID"
               onChange={(e) => setQuery(e.target.value)}
               aria-label="Search users"
             />
@@ -181,7 +182,7 @@ export default function AdminInboxPage({ admin, onLogout }) {
               <p className="empty-text">
                 {filter === 'unread'
                   ? 'Sab chats read ho chuki hain 🎉'
-                  : 'Jab koi user chat-page par profile save karega, woh yahan dikhega.'}
+                  : 'Jab koi user chat-page kholega, uski auto UID yahan dikhegi.'}
               </p>
             </div>
           )}
@@ -190,6 +191,8 @@ export default function AdminInboxPage({ admin, onLogout }) {
             <ul className="user-list">
               {list.map((chat) => {
                 const profile = chat.profile || {};
+                const userUid = chat.userUid || '';
+                const displayName = profile.name || (userUid ? `User ${userUid}` : 'Guest user');
                 const unread = chat.unread || 0;
                 const last = chat.lastMessage;
                 return (
@@ -201,14 +204,16 @@ export default function AdminInboxPage({ admin, onLogout }) {
                       }`}
                       onClick={() => navigate(`/chat/${chat.id}`)}
                     >
-                      <span className={`avatar tone-${toneOf(profile.mobile)}`}>
-                        <span className="avatar-initials">{initialsOf(profile.name)}</span>
+                      <span className={`avatar tone-${toneOf(profile.mobile || userUid || chat.id)}`}>
+                        <span className="avatar-initials">{initialsOf(profile.name || 'Guest')}</span>
                       </span>
 
                       <span className="user-main">
                         <span className="user-line">
                           <span className="user-name">
-                            {profile.name || 'Unknown user'} <span className="project-label">{projectLabel(profile.project)}</span>
+                            {displayName}
+                            {profile.project && <span className="project-label">{projectLabel(profile.project)}</span>}
+                            {userUid && <span className="project-label">ID {userUid}</span>}
                             {chat.blocked && <span className="chip-blocked">Blocked</span>}
                           </span>
                           <span className="user-time">{listTime(last?.at)}</span>
@@ -217,7 +222,9 @@ export default function AdminInboxPage({ admin, onLogout }) {
                           <span className="user-preview">
                             {last
                               ? `${last.from === 'support' ? 'You: ' : ''}${last.text}`
-                              : `${contactLine(profile)} · new user`}
+                              : userUid
+                                ? `ID ${userUid} · new user`
+                                : `${contactLine(profile)} · new user`}
                           </span>
                           {unread > 0 && <span className="unread-badge">{unread}</span>}
                         </span>
@@ -228,7 +235,7 @@ export default function AdminInboxPage({ admin, onLogout }) {
                       <button
                         type="button"
                         className="user-more"
-                        aria-label={`Options for ${profile.name || 'user'}`}
+                        aria-label={`Options for ${displayName}`}
                         onClick={() =>
                           setConfirm({ type: chat.blocked ? 'unblock' : 'block', chat })
                         }
@@ -243,7 +250,7 @@ export default function AdminInboxPage({ admin, onLogout }) {
                       <button
                         type="button"
                         className="user-more is-danger"
-                        aria-label={`Delete ${profile.name || 'user'}`}
+                        aria-label={`Delete ${displayName}`}
                         onClick={() => setConfirm({ type: 'delete', chat })}
                       >
                         <Trash width={17} height={17} strokeWidth={2} color="#FF3B30" />
@@ -264,15 +271,6 @@ export default function AdminInboxPage({ admin, onLogout }) {
           subtitle={admin?.email || `${SUPPORT.name} · ${SUPPORT.role}`}
           onClose={() => setMenuOpen(false)}
           actions={[
-            {
-              key: 'settings',
-              label: 'Settings',
-              icon: <Settings width={20} height={20} strokeWidth={1.9} color="#007AFF" />,
-              onClick: () => {
-                setMenuOpen(false);
-                navigate('/settings');
-              },
-            },
             {
               key: 'logout',
               label: 'Log out',
@@ -300,7 +298,7 @@ export default function AdminInboxPage({ admin, onLogout }) {
       <ConfirmDialog
         open={confirm?.type === 'delete'}
         title="Delete this user?"
-        message={`${confirm?.chat?.profile?.name || 'This user'} aur uski saari messages hamesha ke liye delete ho jayengi. Ye undo nahi hoga.`}
+        message={`${confirm?.chat?.profile?.name || confirm?.chat?.userUid || 'This user'} aur uski saari messages hamesha ke liye delete ho jayengi. Ye undo nahi hoga.`}
         confirmLabel={working ? 'Deleting…' : 'Delete'}
         onClose={() => setConfirm(null)}
         onConfirm={doDelete}

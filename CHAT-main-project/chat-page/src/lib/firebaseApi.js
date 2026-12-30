@@ -152,6 +152,27 @@ const markOppositeRead = async (chatId, who) => {
 export const api = {
   mode: 'firebase',
 
+  /** Direct guest chat — user details ke bina auto UID se banti hai. */
+  async createGuestChat(userUid) {
+    const auth = await ready();
+    const cleanUid = String(userUid || '').trim().toUpperCase();
+    if (!auth.currentUser || !/^[A-Z0-9]{5,8}$/.test(cleanUid)) {
+      throw new Error('Unable to create user session.');
+    }
+    const chatId = 'v2_' + crypto.randomUUID();
+    const createdAt = Date.now();
+    const fresh = {
+      ownerUid: auth.currentUser.uid,
+      userUid: cleanUid,
+      createdAt,
+      updatedAt: createdAt,
+      lastMessage: null,
+      unread: 0,
+    };
+    await setDoc(chatRef(chatId), fresh);
+    return { id: chatId, ...fresh };
+  },
+
   async upsertChat(profile) {
     const auth=await ready();
     const clean=cleanProfile(profile);
@@ -260,7 +281,7 @@ export const api = {
         from: message.from,
         text: previewOf(message),
         kind: message.attachments.length ? 'file' : 'text',
-        // attachments bhi rakho — admin app inhe Telegram par bhejti hai
+        // attachments bhi rakho — admin chat me dikhne ke liye
         attachments: (message.attachments || []).map((a) => ({
           id: a.id,
           name: a.name,
