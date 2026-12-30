@@ -81,7 +81,7 @@ const languageMessage = (langId) => ({
 export function useGuestSession() {
   const [uid, setUid] = useState(() => readKey(UID_KEY));
   const [session, setSession] = useState(null); // { chatId, profile }
-  const [step, setStep] = useState('loading'); // loading | problem | chat | language | error
+  const [step, setStep] = useState('loading'); // loading | profile | problem | chat | language | error
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -106,7 +106,6 @@ export function useGuestSession() {
         const profile = readProfile();
         const saved = readOnboard();
         const savedChatId = readKey(CHAT_KEY);
-        if (!profile && !savedChatId) throw profileRequiredError();
 
         // Purana chat hai to popup dobara nahi; saved chat resume karo.
         if (saved?.problem && savedChatId) {
@@ -123,6 +122,10 @@ export function useGuestSession() {
         }
 
         if (!alive) return;
+        if (!profile) {
+          setStep('profile');
+          return;
+        }
         setStep('problem');
       } catch (err) {
         if (!alive) return;
@@ -139,6 +142,19 @@ export function useGuestSession() {
       busyRef.current = false;
     };
   }, [attempt]);
+
+  /** Profile form se details save karke existing ProblemGate kholo. */
+  const saveProfile = useCallback((profile) => {
+    try {
+      sessionStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+    } catch {
+      const err = new Error('Please enable browser session storage to save your profile.');
+      setError(err);
+      throw err;
+    }
+    setError(null);
+    setStep('problem');
+  }, []);
 
   /* Problem chuni: existing profile ke saath nayi owned chat banao. */
   const chooseProblem = useCallback(
@@ -203,5 +219,5 @@ export function useGuestSession() {
     setAttempt((n) => n + 1);
   }, []);
 
-  return { uid, session, step, error, busy, chooseProblem, chooseLanguage, restart, retry };
+  return { uid, session, step, error, busy, chooseProblem, chooseLanguage, saveProfile, restart, retry };
 }

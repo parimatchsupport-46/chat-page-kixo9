@@ -11,12 +11,12 @@
 ## User panel flow
 
 1. Browser session me 6-character User ID banata/yaad rakhta hai.
-2. Pehle se saved profile ya saved chat ho to use reuse/resume karta hai.
-3. Naya chat ke liye **ProblemGate** popup problem select karne ko kehta hai.
+2. Fresh user **ProfileSetup** form me name, mobile, project (aur optional email) details deta hai; profile browser session me save hota hai. Pehle se saved profile/chat ho to use reuse/resume karta hai.
+3. Uske baad **ProblemGate** popup problem select karne ko kehta hai.
 4. Chat banne ke baad **LanguageGate** popup English/Hindi select karne ko kehta hai.
 5. Uske baad live chat screen khulta hai; Firestore se messages realtime update hote hain.
 
-**Profile limitation:** VPS handoff remove hone ke baad fresh browser ke paas naya profile ka source nahi hai. Purane saved profiles reuse ho sakte hain, lekin naya chat ke liye valid profile zaroori hai. Is cleanup me koi fake/default user profile nahi banaya gaya.
+**Profile setup:** VPS handoff ki zaroorat nahi hai. Naya profile local form se banta hai; koi fake/default user profile nahi banaya gaya.
 
 ## Firebase aur security
 

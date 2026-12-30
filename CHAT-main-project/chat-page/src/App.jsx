@@ -3,6 +3,7 @@ import { RefreshDouble, WarningTriangle } from 'iconoir-react';
 import ChatScreen from './components/ChatScreen.jsx';
 import ProblemGate from './components/ProblemGate.jsx';
 import LanguageGate from './components/LanguageGate.jsx';
+import ProfileSetup from './components/ProfileSetup.jsx';
 import { ToastProvider, useToast } from './components/Toast.jsx';
 import { useGuestSession } from './hooks/useGuestSession.js';
 import { useChatSession } from './hooks/useChatSession.js';
@@ -94,8 +95,12 @@ function LoadingScreen({ label = 'Connecting to Help Center…' }) {
 }
 
 function AppInner() {
-  const { uid, session, step, error, busy, chooseProblem, chooseLanguage, restart, retry } =
+  const { uid, session, step, error, busy, chooseProblem, chooseLanguage, saveProfile, restart, retry } =
     useGuestSession();
+
+  if (step === 'profile') {
+    return <ProfileSetup onSave={saveProfile} serverError={error?.message || ''} />;
+  }
 
   if (step === 'error') {
     return (
