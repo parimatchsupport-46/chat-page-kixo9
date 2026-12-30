@@ -3,3 +3,8 @@ dist/
 .data/
 .DS_Store
 *.log
+
+# Firebase Functions local secrets — kabhi commit/ZIP me na daalein
+functions/.env
+functions/.env.*
+functions/.secret*.local

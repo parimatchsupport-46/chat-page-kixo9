@@ -41,6 +41,7 @@ check('owner can read support msg',patch(a,'chats/'+id+'/messages/support1',{'st
 check('owner can edit own message',patch(a,'chats/'+id+'/messages/user1',{'text':'edit'},['text']),True)
 check('admin settings write',patch(admin,'settings/app',{'label':'safe test'}),True)
 check('user settings denied',get(a,'settings/app'),False)
+check('client notification state denied',get(a,'telegramNotifications/test'),False)
 check('admin can create legacy',patch(admin,'chats/legacy',{'profile':profile,'ownerUid':a,'updatedAt':100}),True)
 check('admin can read legacy',get(admin,'chats/legacy'),True)
 check('visitor legacy denied',get(a,'chats/legacy'),False)

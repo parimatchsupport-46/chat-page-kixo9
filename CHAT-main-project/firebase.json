@@ -1,0 +1,12 @@
+{
+  "functions": {
+    "source": "functions",
+    "ignore": [
+      "node_modules",
+      "*.log",
+      ".env",
+      ".env.*",
+      ".secret*.local"
+    ]
+  }
+}

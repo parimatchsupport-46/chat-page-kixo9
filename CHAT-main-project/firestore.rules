@@ -41,5 +41,7 @@ service cloud.firestore {
       }
     }
     match /settings/{docId} { allow read, write: if isAdmin(); }
+    // Cloud Functions Admin SDK use karta hai; clients ko notification state nahi milni chahiye.
+    match /telegramNotifications/{docId} { allow read, write: if false; }
   }
 }

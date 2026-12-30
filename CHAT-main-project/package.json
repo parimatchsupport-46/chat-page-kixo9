@@ -8,6 +8,7 @@
     "dev:user": "npm --prefix chat-page run dev",
     "dev:admin": "npm --prefix chat-manage-pannel run dev",
     "build": "npm --prefix chat-page run build && npm --prefix chat-manage-pannel run build",
-    "lint": "npm --prefix chat-page run lint && npm --prefix chat-manage-pannel run lint"
+    "lint": "npm --prefix chat-page run lint && npm --prefix chat-manage-pannel run lint",
+    "functions:test": "npm --prefix functions test"
   }
 }

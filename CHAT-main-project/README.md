@@ -1,6 +1,6 @@
-# Chat project — Firebase only
+# Chat project — Firebase apps + secure Telegram alerts
 
-> **Status:** User app (`chat-page`) direct chat kholta hai. Har guest ke liye background me auto UID banti hai. Admin app (`chat-manage-pannel`) Firebase se chats/messages read/write karta hai. VPS, local backend, profile forms aur Telegram integrations remove kar diye gaye hain.
+> **Status:** User app (`chat-page`) auto UID ke saath direct chat kholta hai; Problem aur Language ke 2 popups bhi hain. Admin app (`chat-manage-pannel`) Firebase se chats/messages read/write karta hai. VPS, local backend aur profile forms remove kar diye gaye hain. Telegram alerts secure Firebase Cloud Functions se add kiye gaye hain.
 
 ## User panel flow
 
@@ -16,6 +16,22 @@
 - Inbox me purane profile-based users ke saath direct guest users ki **auto UID** bhi dikhti hai.
 - Admin chat me UID se user identify kar sakta hai; messages realtime Firestore se aate hain.
 
+## Telegram notifications
+
+- `functions/` me Firebase Cloud Functions hai: new chat, normal user messages, photos aur documents ke alerts.
+- Problem/language onboarding messages Telegram spam na ban sake isliye skip hote hain; support replies ko apne Telegram par repeat nahi kiya jata.
+- Bot token aur chat ID **sirf Firebase Secret Manager environment secrets** se padhe jate hain: `TELEGRAM_BOT_TOKEN` aur `TELEGRAM_CHAT_ID`.
+- Actual credentials code, client bundle, Firestore `settings`, README ya ZIP me hardcode/store nahi kiye gaye hain.
+- Secure setup aur deployment commands `functions/README.md` me hain:
+
+```bash
+firebase functions:secrets:set TELEGRAM_BOT_TOKEN
+firebase functions:secrets:set TELEGRAM_CHAT_ID
+firebase deploy --only functions --project chat-kixo9
+```
+
+- Live delivery ke liye secrets set, functions deploy aur Telegram bot ko chat ID ka member hona zaroori hai. Mainne real Telegram send/live deployment test nahi kiya.
+
 ## Message reliability
 
 - Optimistic bubble aur Firestore message ki **same ID** use hoti hai, isliye realtime snapshot duplicate bubble nahi banata.
@@ -28,6 +44,7 @@
 - Firebase config dono apps ke `src/lib/config.js` me hai.
 - Visitor ke liye Anonymous Authentication aur admin ke liye Email/Password Authentication chahiye.
 - `firestore.rules` direct guest chat (`userUid`) aur purane profile-based chats dono ke liye validation rakhta hai.
+- `telegramNotifications` collection clients ke liye explicitly denied hai; sirf Cloud Functions Admin SDK use kar sakta hai.
 - Rules publish/live security review ke baad hi use karein.
 
 ## Removed connections/code
@@ -35,9 +52,9 @@
 - Local `dev-server`, local API fallback aur backend npm scripts.
 - VPS handoff/alert APIs.
 - ProfileSetup aur uske unused profile constants/components. (User ke latest request par ProblemGate aur LanguageGate wapas add kiye gaye hain.)
-- Telegram watcher, settings page aur direct Telegram API module.
+- Purane direct-browser Telegram watcher/settings modules use nahi hote; unki secure replacement `functions/` me hai.
 
-## Run/build
+## Run/build/test
 
 ```bash
 npm ci
@@ -45,10 +62,11 @@ npm run dev:user
 npm run dev:admin
 npm run build
 npm run lint
+npm run functions:test
 ```
 
 Node 20.19+ use karein. `tests/firestore_rules_emulator_test.py` local Firestore emulator ke liye hai; ye real deployment test nahi hai.
 
 ## Deployment note
 
-Is cleanup me koi commit, push ya deployment nahi ki gayi. Live Firebase Authentication, Firestore rules, direct guest chat aur admin login ko deploy se pehle verify karein.
+Is cleanup me koi commit, push ya deployment nahi ki gayi. Live Firebase Authentication, Firestore rules, functions secrets/deployment, direct guest chat, Telegram delivery aur admin login ko deploy se pehle verify karein.
