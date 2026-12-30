@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { RefreshDouble, WarningTriangle } from 'iconoir-react';
 import ChatScreen from './components/ChatScreen.jsx';
+import ProblemGate from './components/ProblemGate.jsx';
+import LanguageGate from './components/LanguageGate.jsx';
 import { ToastProvider, useToast } from './components/Toast.jsx';
 import { useGuestSession } from './hooks/useGuestSession.js';
 import { useChatSession } from './hooks/useChatSession.js';
@@ -89,7 +91,17 @@ function LoadingScreen() {
 }
 
 function AppInner() {
-  const { uid, session, step, error, restart, retry } = useGuestSession();
+  const {
+    uid,
+    session,
+    step,
+    error,
+    busy,
+    chooseProblem,
+    chooseLanguage,
+    restart,
+    retry,
+  } = useGuestSession();
 
   if (step === 'error') {
     return (
@@ -101,6 +113,32 @@ function AppInner() {
           Try again
         </button>
       </div>
+    );
+  }
+
+  // Pehla popup: auto UID ke saath problem select karna.
+  if (step === 'problem') {
+    return (
+      <ProblemGate
+        uid={uid}
+        busy={busy}
+        error={error ? error.message : ''}
+        onPick={chooseProblem}
+      />
+    );
+  }
+
+  // Doosra popup: chat ke upar language select karna.
+  if (step === 'language' && session) {
+    return (
+      <>
+        <ChatApp session={session} uid={uid} onNewChat={restart} />
+        <LanguageGate
+          busy={busy}
+          error={error ? error.message : ''}
+          onPick={chooseLanguage}
+        />
+      </>
     );
   }
 

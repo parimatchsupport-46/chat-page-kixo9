@@ -4,10 +4,11 @@
 
 ## User panel flow
 
-1. Page khulte hi browser session me 6-character User ID auto-create/hot hai.
-2. Saved chat ho to use resume karta hai; warna Firebase me nayi guest chat auto-banti hai.
-3. Seedha live chat screen khulta hai—koi details form, problem popup ya language popup nahi.
-4. Chat ke footer/header me user ki auto UID dikhti hai.
+1. Page khulte hi browser session me 6-character User ID auto-create/hoti hai.
+2. Pehla **Problem popup** khulta hai; user apni problem select karta hai.
+3. Saved chat ho to resume hota hai; warna Firebase me nayi guest chat background me auto-banti hai. Problem selection chat me message banata hai.
+4. Doosra **Language popup** khulta hai; language selection bhi chat me message banata hai.
+5. Uske baad normal live chat screen khulta hai. Chat ke footer/header me user ki auto UID dikhti hai.
 
 ## Admin panel
 
@@ -33,7 +34,7 @@
 
 - Local `dev-server`, local API fallback aur backend npm scripts.
 - VPS handoff/alert APIs.
-- ProfileSetup, ProblemGate, LanguageGate aur unke unused constants/components.
+- ProfileSetup aur uske unused profile constants/components. (User ke latest request par ProblemGate aur LanguageGate wapas add kiye gaye hain.)
 - Telegram watcher, settings page aur direct Telegram API module.
 
 ## Run/build
