@@ -1,0 +1,13 @@
+{
+  "name": "help-center-workspace",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Help Center — user app (chat-page) + admin app (chat-manage-pannel), Firebase backend ke saath",
+  "scripts": {
+    "setup": "npm --prefix chat-page install && npm --prefix chat-manage-pannel install",
+    "dev:user": "npm --prefix chat-page run dev",
+    "dev:admin": "npm --prefix chat-manage-pannel run dev",
+    "build": "npm --prefix chat-page run build && npm --prefix chat-manage-pannel run build",
+    "lint": "npm --prefix chat-page run lint && npm --prefix chat-manage-pannel run lint"
+  }
+}

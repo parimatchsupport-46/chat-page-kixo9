@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.uid == 'SDjExWySqgNIEH1qb3KG0Zmxe912'; }
+    function ownsChat(chatId) {
+      return signedIn() && chatId.matches('^v2_[0-9a-f-]{36}$') && exists(/databases/$(database)/documents/chats/$(chatId)) &&
+        get(/databases/$(database)/documents/chats/$(chatId)).data.get('ownerUid','') == request.auth.uid;
+    }
+    match /chats/{chatId} {
+      allow get: if isAdmin() || (signedIn() && chatId.matches('^v2_[0-9a-f-]{36}$') && resource.data.get('ownerUid','') == request.auth.uid);
+      allow list: if isAdmin();
+      allow create: if isAdmin() || (signedIn() && chatId.matches('^v2_[0-9a-f-]{36}$')
+        && request.resource.data.get('ownerUid','') == request.auth.uid
+        && request.resource.data.profile.project in ['crorebet','parimatch','starkbet']
+        && !('blocked' in request.resource.data));
+      allow update: if isAdmin() || (ownsChat(chatId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessage','updatedAt','unread'])
+        && resource.data.get('blocked',false) != true);
+      allow delete: if isAdmin();
+      match /messages/{messageId} {
+        allow read: if isAdmin() || ownsChat(chatId);
+        allow create: if isAdmin() || (ownsChat(chatId)
+          && get(/databases/$(database)/documents/chats/$(chatId)).data.get('blocked',false) != true
+          && (request.resource.data.get('from','') == 'user' || request.resource.data.get('part',false) == true));
+        allow update: if isAdmin() || (ownsChat(chatId)
+          && get(/databases/$(database)/documents/chats/$(chatId)).data.get('blocked',false) != true
+          && ((resource.data.get('from','') == 'user' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','edited','status']))
+              || (resource.data.get('from','') == 'support' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) && request.resource.data.status == 'read')));
+        allow delete: if isAdmin() || (ownsChat(chatId)
+          && get(/databases/$(database)/documents/chats/$(chatId)).data.get('blocked',false) != true
+          && (resource.data.get('from','') == 'user' || resource.data.get('part',false) == true));
+      }
+    }
+    match /settings/{docId} { allow read, write: if isAdmin(); }
+  }
+}
