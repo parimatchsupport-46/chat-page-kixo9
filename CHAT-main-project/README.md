@@ -15,6 +15,13 @@
 - Inbox me purane profile-based users ke saath direct guest users ki **auto UID** bhi dikhti hai.
 - Admin chat me UID se user identify kar sakta hai; messages realtime Firestore se aate hain.
 
+## Message reliability
+
+- Optimistic bubble aur Firestore message ki **same ID** use hoti hai, isliye realtime snapshot duplicate bubble nahi banata.
+- Send button/Enter par synchronous lock hai; double click ya do events ek hi message bhejte hain.
+- Naye support messages `sent` status se aate hain; receiver kholne par read tick update hota hai.
+- Saved chat resume se pehle Firebase Auth ready hota hai.
+
 ## Firebase aur security
 
 - Firebase config dono apps ke `src/lib/config.js` me hai.

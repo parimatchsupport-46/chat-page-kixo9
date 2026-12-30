@@ -194,6 +194,8 @@ export const api = {
   },
 
   async getChat(chatId) {
+    // Reload/resume par bhi anonymous session pehle ready hona chahiye.
+    await ready();
     const snap = await getDoc(chatRef(chatId));
     return snap.exists() ? withId(snap) : null;
   },
@@ -220,6 +222,14 @@ export const api = {
   async sendMessage(chatId, payload) {
     const incoming = Array.isArray(payload.attachments) ? payload.attachments : [];
     const INLINE_HARD_CAP = 900 * 1024;
+    const requestedId = String(payload.messageId || '');
+    if (requestedId && !/^[A-Za-z0-9_-]{1,100}$/.test(requestedId)) {
+      throw new Error('Invalid message ID');
+    }
+    const requestedCreatedAt = Number(payload.createdAt);
+    const createdAt = Number.isFinite(requestedCreatedAt) && requestedCreatedAt > 0
+      ? requestedCreatedAt
+      : Date.now();
 
     // 1) metadata tay karo — kaunsa attachment inline jayega, kaunsa chunks me
     const attachments = incoming.map((att) => {
@@ -240,12 +250,14 @@ export const api = {
       attachments: [],
       replyTo: payload.replyTo || null,
       edited: false,
-      status: payload.from === 'support' ? 'read' : 'sent',
-      createdAt: Date.now(),
+      // Naya message sent hai; receiver kholne par hi read tick aayega.
+      status: 'sent',
+      createdAt,
     };
     if (!message.text && !attachments.length) throw new Error('Empty message');
 
-    const ref = doc(messagesCol(chatId)); // id pehle — chunks isi id ke neeche jaate hain
+    // Optimistic bubble aur saved document ki ID same rahe — duplicate bubble nahi.
+    const ref = requestedId ? messageRef(chatId, requestedId) : doc(messagesCol(chatId));
 
     // 2) bade attachments ke chunks likho (rules allow karte hon to)
     const finalAttachments = [];
@@ -263,7 +275,11 @@ export const api = {
         if (att.size <= INLINE_HARD_CAP) {
           finalAttachments.push(att);
         } else {
-          clearAttachmentChunks(chatId, ref.id);
+          try {
+            await deleteAttachmentChunks(chatId, ref.id);
+          } catch {
+            // Cleanup bhi fail ho to original send error hi dikhao.
+          }
           throw new Error(
             `${att.name} (${Math.round(att.size / 1024)} KB) cannot be sent — update Firestore rules (see README.md)`,
             { cause: err },

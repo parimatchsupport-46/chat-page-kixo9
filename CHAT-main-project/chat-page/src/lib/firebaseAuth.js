@@ -27,7 +27,16 @@ const bootAuth = async () => {
   });
   if (existing) return auth;
 
-  await signInAnonymously(auth);
+  try {
+    await signInAnonymously(auth);
+  } catch (err) {
+    if (err?.code === 'auth/admin-restricted-operation' || err?.code === 'auth/operation-not-allowed') {
+      throw new Error(
+        `Anonymous sign-in is disabled for ${firebaseConfig.projectId}. Enable it in Firebase Console → Authentication → Sign-in method → Anonymous.`,
+      );
+    }
+    throw err;
+  }
   return auth;
 };
 
@@ -49,7 +58,7 @@ export const ensureAuth = () => {
 export const authReason = (err) => {
   const code = String(err?.code || '');
   if (code === 'auth/operation-not-allowed' || code === 'auth/admin-restricted-operation') {
-    return 'Firebase me Anonymous login ON nahi hai (Console → Authentication → Sign-in method)';
+    return `Anonymous sign-in is disabled for ${firebaseConfig.projectId}. Enable it in Firebase Console → Authentication → Sign-in method → Anonymous.`;
   }
   if (code === 'auth/configuration-not-found') {
     return 'Firebase Authentication set up nahi hai (Console → Authentication → Get started)';

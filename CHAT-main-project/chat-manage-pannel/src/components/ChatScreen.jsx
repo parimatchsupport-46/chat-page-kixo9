@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Copy, EditPencil, Reply, Trash, Xmark } from 'iconoir-react';
 import ChatHeader from './ChatHeader.jsx';
 import MessageList from './MessageList.jsx';
@@ -37,6 +37,8 @@ export default function ChatScreen({
   const [replyTarget, setReplyTarget] = useState(null);
   const [editing, setEditing] = useState(null);
   const [sending, setSending] = useState(false);
+  // State update se pehle bhi double click/Enter ko rokne ke liye synchronous lock.
+  const sendingRef = useRef(false);
 
   const [actionsTarget, setActionsTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -51,7 +53,7 @@ export default function ChatScreen({
     setReplyTarget(null);
     setEditing(null);
     setActionsTarget(null);
-  }, [peer.name]);
+  }, [chatId, peer.name]);
 
   const resetComposer = () => {
     setDraft('');
@@ -61,9 +63,11 @@ export default function ChatScreen({
   };
 
   const handleSend = async () => {
-    if (sending) return;
+    // Ref turant set hota hai, isliye do click/Enter ek hi message bhejte hain.
+    if (sendingRef.current) return;
 
     if (editing) {
+      sendingRef.current = true;
       setSending(true);
       try {
         await onEdit(editing.id, draft);
@@ -72,6 +76,7 @@ export default function ChatScreen({
       } catch (err) {
         notify(err?.message || 'Update nahi hua', 'warn');
       } finally {
+        sendingRef.current = false;
         setSending(false);
       }
       return;
@@ -79,6 +84,7 @@ export default function ChatScreen({
 
     if (!draft.trim() && attachments.length === 0) return;
 
+    sendingRef.current = true;
     setSending(true);
     try {
       await onSend({ text: draft, attachments, replyTo: replyTarget });
@@ -88,6 +94,7 @@ export default function ChatScreen({
     } catch (err) {
       notify(err?.message || 'Message send nahi hui', 'warn');
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   };
